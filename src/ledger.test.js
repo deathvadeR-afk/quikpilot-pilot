@@ -12,6 +12,7 @@ import {
   updateExpense,
 } from "./ledger.js";
 import { ValidationError } from "./validation.js";
+import { restoreExpense } from "./ledger.js";
 
 function group() {
   return createGroup("g", "Test", [
@@ -210,5 +211,17 @@ describe("members", () => {
 
   it("will not remove someone who is not in the group", () => {
     expect(() => removeMember(group(), "zz")).toThrow("not in this group");
+  });
+});
+
+describe("restoreExpense", () => {
+  it("[QP-QUIKSPL-4-2] A restored expense is counted in the group's balances", () => {
+    const g = group();
+    addExpense(g, { description: "Live", amountMinor: 300, paidBy: "u1", participants: ["u1", "u2"] });
+    addExpense(g, { description: "Deleted", amountMinor: 500, paidBy: "u1", participants: ["u1", "u2"] });
+    deleteExpense(g, "exp_2");
+    restoreExpense(g, "exp_2");
+    const b = computeBalances(g);
+    expect(b.u2).toBe(-400);
   });
 });

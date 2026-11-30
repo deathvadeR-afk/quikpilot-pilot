@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { addExpense, createGroup, deleteExpense } from "./ledger.js";
 import { listExpenses, MAX_PAGE_SIZE } from "./history.js";
+import { restoreExpense } from "./ledger.js";
 
 function group() {
   const g = createGroup("g", "Test", [
@@ -63,5 +64,15 @@ describe("listExpenses", () => {
 
   it("falls back to a page size of 10", () => {
     expect(listExpenses(group()).pageSize).toBe(10);
+  });
+
+  it("[QP-QUIKSPL-4-3] A restored expense appears in the expense list once", () => {
+    const g = group();
+    deleteExpense(g, "exp_2");
+    const before = listExpenses(g).total;
+    restoreExpense(g, "exp_2");
+    const after = listExpenses(g);
+    expect(after.items.filter((e) => e.id === "exp_2")).toHaveLength(1);
+    expect(after.total).toBe(before + 1);
   });
 });

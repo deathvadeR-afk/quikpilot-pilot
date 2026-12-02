@@ -12,8 +12,9 @@
 # This file lives in YOUR repository, so QuikIT cannot update it. Any change
 # arrives as a new pull request.
 #
-# templateVersion: 8
-# project: cmub758vp00bzxhri6iqbf0u1
+# templateVersion: 9
+# toolchains: node@24
+# project: cmwt0mxuw000o107hju0krg0v
 # ============================================================================
 name: QuikPilot
 
@@ -92,13 +93,50 @@ jobs:
       TEST_CMD: ${{ inputs.test_cmd }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          package-manager-cache: false
+          node-version: "24"
+      - name: Customer setup steps
+        if: hashFiles('.github/actions/quikpilot-setup/action.yml') != ''
+        uses: ./.github/actions/quikpilot-setup
+
+      - name: Restore downloaded packages
+        id: deps-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/yarn
+            ~/.cache/pip
+            ~/.local/share/pnpm/store
+          key: quikpilot-deps-${{ runner.os }}-${{ hashFiles('package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'requirements*.txt', 'poetry.lock', 'Pipfile.lock', 'uv.lock') }}
+          restore-keys: quikpilot-deps-${{ runner.os }}-
 
       - name: Run QuikPilot
-        run: npx --yes @quikit/quikpilot-runner@8.2.8
+        run: npx --yes @quikit/quikpilot-runner@9.3.0-rc.119
+
+      - name: Save downloaded packages
+        if: always() && steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/yarn
+            ~/.cache/pip
+            ~/.local/share/pnpm/store
+          key: ${{ steps.deps-cache.outputs.cache-primary-key }}
+
+      - name: Keep the files of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: quikpilot-failed-run
+          path: quikpilot-failure/
+          retention-days: 7
+          if-no-files-found: ignore

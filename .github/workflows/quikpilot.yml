@@ -1,8 +1,8 @@
 # ============================================================================
 # QuikPilot — GENERATED FILE. Do not edit by hand.
 #
-# The "Run QuikPilot" step below runs a small, version-pinned tool we publish
-# publicly: https://www.npmjs.com/package/@quikit/quikpilot-runner — read its
+# The "Run QuikPilot" step below installs, into a folder of its own outside
+# this repository, and runs a small, version-pinned tool we publish publicly: https://www.npmjs.com/package/@quikit/quikpilot-runner — read its
 # source any time. It fetches this run's work packet, runs your setup/lint/test
 # commands, reports results to QuikTest, enforces the denied-path guardrail,
 # commits, pushes, and reports back to QuikTrack. The version is pinned exactly
@@ -12,7 +12,7 @@
 # This file lives in YOUR repository, so QuikIT cannot update it. Any change
 # arrives as a new pull request.
 #
-# templateVersion: 9
+# templateVersion: 12
 # toolchains: node@24
 # project: cmwt0mxuw000o107hju0krg0v
 # ============================================================================
@@ -93,12 +93,15 @@ jobs:
       TEST_CMD: ${{ inputs.test_cmd }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
+          # QUIKTR-3343: the job's read token is not left in .git/config, where every command the job runs could read it. The runner gets
+          # it below, as GITHUB_TOKEN, for the few reads that need it.
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           package-manager-cache: false
           node-version: "24"
@@ -108,7 +111,7 @@ jobs:
 
       - name: Restore downloaded packages
         id: deps-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.npm
@@ -119,11 +122,16 @@ jobs:
           restore-keys: quikpilot-deps-${{ runner.os }}-
 
       - name: Run QuikPilot
-        run: npx --yes @quikit/quikpilot-runner@9.3.0-rc.119
+        # QUIKTR-3343: only this step is given the job's read token (never the job, never a setup step or the repository's own setup action).
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/quikpilot-runner" --no-save --no-audit --no-fund @quikit/quikpilot-runner@12.0.0-rc.143
+          "$RUNNER_TEMP/quikpilot-runner/node_modules/.bin/quikpilot-runner"
 
       - name: Save downloaded packages
         if: always() && steps.deps-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.npm
@@ -134,7 +142,7 @@ jobs:
 
       - name: Keep the files of a failed run
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: quikpilot-failed-run
           path: quikpilot-failure/

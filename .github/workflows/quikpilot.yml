@@ -14,7 +14,7 @@
 #
 # templateVersion: 12
 # toolchains: node@24
-# project: cmxhdgqmt2bazue2yclqtbhh3
+# project: cmwt0mxuw000o107hju0krg0v
 # ============================================================================
 name: QuikPilot
 
@@ -72,7 +72,7 @@ permissions:
 jobs:
   quikpilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     env:
       # Handed to the launched package below, never echoed or written to a
       # file. None of these carry a secret: the package exchanges a GitHub
@@ -126,7 +126,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/quikpilot-runner" --no-save --no-audit --no-fund @quikit/quikpilot-runner@12.0.0-rc.153
+          npm install --prefix "$RUNNER_TEMP/quikpilot-runner" --no-save --no-audit --no-fund @quikit/quikpilot-runner@12.0.0-rc.155
           "$RUNNER_TEMP/quikpilot-runner/node_modules/.bin/quikpilot-runner"
 
       - name: Save downloaded packages

@@ -32,3 +32,20 @@ export function splitEvenly(totalMinor, n) {
   const remainder = totalMinor - base * n;
   return Array.from({ length: n }, (_, i) => base + (i < remainder ? 1 : 0));
 }
+
+/**
+ * Render an integer minor-unit amount for display, with comma thousands
+ * separators, exactly two decimals and a currency code, e.g. "1,234.56 INR".
+ * The currency code is shown exactly as given.
+ */
+export function formatAmount(minor, currency = "INR") {
+  if (!Number.isInteger(minor)) throw new Error("minor must be an integer");
+  if (typeof currency !== "string" || !/^[A-Za-z]{3}$/.test(currency)) {
+    throw new Error("currency must be a 3-letter code");
+  }
+  const sign = minor < 0 ? "-" : "";
+  const abs = Math.abs(minor);
+  const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const cents = String(abs % 100).padStart(2, "0");
+  return `${sign}${whole}.${cents} ${currency}`;
+}
